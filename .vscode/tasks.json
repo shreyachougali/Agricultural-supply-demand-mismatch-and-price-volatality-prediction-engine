@@ -1,0 +1,24 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Install Python Dependencies",
+      "type": "shell",
+      "command": "python -m pip install -r requirements.txt",
+      "problemMatcher": []
+    },
+    {
+      "label": "Regenerate 31-District Dataset",
+      "type": "shell",
+      "command": "python generate_31districts_data.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "Run AgriPredict AI Dashboard",
+      "type": "shell",
+      "command": "python -m streamlit run app.py",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

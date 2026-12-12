@@ -52,6 +52,77 @@ def haversine_road_km(lat1: float, lon1: float, lat2: float, lon2: float) -> int
 
 
 def main() -> None:
+    # ==========================================
+    # STANDALONE LOGIN GATE (FARMER NAME & PHONE)
+    # ==========================================
+    if "logged_in" not in st.session_state:
+        st.session_state.logged_in = False
+    if "user_name" not in st.session_state:
+        st.session_state.user_name = ""
+    if "user_phone" not in st.session_state:
+        st.session_state.user_phone = ""
+
+    if not st.session_state.logged_in:
+        st.markdown(
+            """
+        <style>
+            .login-card {
+                background-color: #132a1e;
+                border: 1px solid #00c853;
+                padding: 32px;
+                border-radius: 16px;
+                text-align: center;
+                color: #ffffff;
+                margin-top: 40px;
+                margin-bottom: 20px;
+            }
+        </style>
+        """,
+            unsafe_allow_html=True,
+        )
+
+        _, login_col, _ = st.columns([1.1, 1.4, 1.1])
+        with login_col:
+            st.markdown(
+                """
+            <div class="login-card">
+                <h2>🌾 AgriPredict AI</h2>
+                <p style="color:#a5d6a7; font-size:16px;">Karnataka Supply-Demand Mismatch & Volatility Engine</p>
+                <p style="font-size:14px;">Enter your details to receive real-time mandi rates and SMS alerts</p>
+            </div>
+            """,
+                unsafe_allow_html=True,
+            )
+
+            with st.form("farmer_login_form"):
+                name_input = st.text_input("Farmer / User Name", placeholder="e.g., Ramesh Patil")
+                phone_input = st.text_input("Mobile Number (10-digit)", placeholder="e.g., 9876543210", max_chars=10)
+                submit_btn = st.form_submit_button("🚀 Access Live Mandi Dashboard", width="stretch")
+
+                if submit_btn:
+                    if not name_input.strip():
+                        st.error("Please enter your name.")
+                    elif len(phone_input.strip()) != 10 or not phone_input.strip().isdigit():
+                        st.error("Please enter a valid 10-digit mobile number.")
+                    else:
+                        st.session_state.logged_in = True
+                        st.session_state.user_name = name_input.strip()
+                        st.session_state.user_phone = phone_input.strip()
+                        st.rerun()
+
+        st.stop()
+
+    # Optional small welcome bar at the very top once logged in
+    top_bar1, top_bar2 = st.columns([4, 1])
+    with top_bar1:
+        st.caption(
+            f"👤 Logged in as: **{st.session_state.user_name}** (+91-{st.session_state.user_phone}) • SMS Alerts Active"
+        )
+    with top_bar2:
+        if st.button("Logout", width="stretch"):
+            st.session_state.logged_in = False
+            st.rerun()
+
     df = load_data(os.path.getmtime(DATA_PATH))
 
     st.title("🌾 AgriPredict AI: Karnataka Statewide Supply-Demand & Volatility Engine")
@@ -136,7 +207,8 @@ def main() -> None:
                 hover_name="District",
                 hover_data={"Zone": True, "Modal_Price": True, "Arrivals_Tonnes": True, "Lat": False, "Lon": False},
                 color_discrete_map={"SURPLUS": "#ff4b4b", "DEFICIT": "#00c853", "BALANCED": "#ffa726"},
-                zoom=5.8 if zone_filter == "All Karnataka (31 Districts)" else 6.8,
+                center={"lat": 14.8, "lon": 75.8},
+                zoom=6.2,
                 height=450,
             )
             fig_map.add_trace(
