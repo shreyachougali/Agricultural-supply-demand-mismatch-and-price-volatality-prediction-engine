@@ -5,7 +5,29 @@ import pandas as pd
 os.makedirs("processed_data", exist_ok=True)
 np.random.seed(42)
 
-dates = pd.date_range(start="2026-11-15", end="2026-12-12", freq="D")
+dates = pd.date_range(start="2026-01-01", end="2026-12-12", freq="D")
+
+# Seasonal curves across Jan-Dec 2026:
+# - Jul-Sep: Monsoon supply dips (low arrivals, elevated lean-month prices)
+# - Oct-Dec: Kharif harvest gluts (high arrivals, softer baseline prices)
+SEASONAL_PRICE_MULT = {
+    1: 0.90, 2: 0.93, 3: 0.97,
+    4: 1.03, 5: 1.09, 6: 1.15,
+    7: 1.26, 8: 1.36, 9: 1.29,
+    10: 0.86, 11: 0.84, 12: 0.92,
+}
+SEASONAL_ARR_MULT = {
+    1: 1.08, 2: 1.02, 3: 0.98,
+    4: 0.88, 5: 0.82, 6: 0.76,
+    7: 0.62, 8: 0.56, 9: 0.66,
+    10: 1.32, 11: 1.38, 12: 1.28,
+}
+MONSOON_RAIN_PROB = {
+    1: 0.03, 2: 0.03, 3: 0.06,
+    4: 0.16, 5: 0.28, 6: 0.55,
+    7: 0.76, 8: 0.72, 9: 0.60,
+    10: 0.32, 11: 0.10, 12: 0.04,
+}
 
 # All 31 Districts of Karnataka
 DISTRICTS = {
@@ -125,22 +147,34 @@ for category, crop_dict in CROPS.items():
                 target_price = round(cfg["base"] * np.random.uniform(0.95, 1.05))
 
             for d in dates:
+                m = d.month
                 is_sunday = d.weekday() == 6
                 days_from_end = (pd.Timestamp("2026-12-12") - d).days
-                progress = max(0, (14 - days_from_end) / 14.0)
 
-                if is_surplus:
-                    price = target_price * (1.22 - 0.22 * progress) + np.random.normal(0, target_price * 0.015)
-                    arr_mult = 1.0 + 0.75 * progress
-                    rain = round(35.0 * progress, 1) if category == "Vegetables" else 0.0
-                elif is_deficit:
-                    price = target_price * (0.86 + 0.14 * progress) + np.random.normal(0, target_price * 0.015)
-                    arr_mult = max(0.4, 1.0 - 0.40 * progress)
-                    rain = 0.0
+                if days_from_end <= 14:
+                    progress = (14 - days_from_end) / 14.0
+                    if is_surplus:
+                        price = target_price * (1.22 - 0.22 * progress) + np.random.normal(0, target_price * 0.015)
+                        arr_mult = 1.0 + 0.75 * progress
+                        rain = round(35.0 * progress, 1) if category == "Vegetables" else 0.0
+                    elif is_deficit:
+                        price = target_price * (0.86 + 0.14 * progress) + np.random.normal(0, target_price * 0.015)
+                        arr_mult = max(0.4, 1.0 - 0.40 * progress)
+                        rain = 0.0
+                    else:
+                        price = target_price + np.random.normal(0, target_price * 0.02)
+                        arr_mult = 1.0
+                        rain = 0.0
                 else:
-                    price = target_price + np.random.normal(0, target_price * 0.02)
-                    arr_mult = 1.0
-                    rain = 0.0
+                    # Realistic Jan-Dec 2026 seasonal baseline (monsoon Jul-Sep spikes, Oct-Dec gluts)
+                    s_price = SEASONAL_PRICE_MULT[m]
+                    s_arr = SEASONAL_ARR_MULT[m]
+                    price = target_price * s_price * np.random.uniform(0.95, 1.05)
+                    arr_mult = s_arr * np.random.uniform(0.88, 1.12)
+                    if np.random.random() < MONSOON_RAIN_PROB[m]:
+                        rain = round(float(np.random.uniform(2.0, 32.0 if m in (7, 8, 9) else 14.0)), 1)
+                    else:
+                        rain = 0.0
 
                 arrivals = 0.0 if is_sunday else round(d_cfg["base_arr"] * arr_mult * np.random.uniform(0.9, 1.1), 1)
                 modal_price = max(400, round(price))
