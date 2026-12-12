@@ -2,8 +2,11 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.zip
+*.db
+*.sqlite*
 .venv/
 venv/
 .env
+.streamlit/secrets.toml
 .DS_Store
 Thumbs.db
